@@ -26,7 +26,7 @@ export default function Termos() {
         <p>O serviço é fornecido “no estado em que se encontra”, sem garantias de qualquer natureza. Trata-se de um projeto de portfólio, não de um serviço contratado.</p>
 
         <h2>7. Disponibilidade</h2>
-        <p>A demonstração roda em infraestrutura de uso gratuito e pode entrar em suspensão por inatividade ou ser descontinuada.</p>
+        <p>A demonstração roda em infraestrutura de recursos limitados e pode entrar em suspensão por inatividade ou ser descontinuada.</p>
 
         <h2>8. Alterações dos termos</h2>
         <p>Estes termos podem ser atualizados; a data de revisão no topo indica a versão vigente.</p>
