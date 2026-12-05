@@ -159,7 +159,7 @@ Versão estável publicada e em produção nos links acima.
 
 ## Limitações conhecidas
 
-O backend está documentado em Azure App Service B1 com Always On. O aviso de hibernação por inatividade do antigo plano gratuito do Render não se aplica a essa configuração. Reinícios ou novas publicações ainda podem exigir a reconexão do WebSocket. Os dados da demonstração podem ser redefinidos.
+O backend está documentado em Azure App Service B1 com Always On. Com o Always On ativo, o backend não hiberna por inatividade, comportamento que existia na hospedagem anterior no Render. Reinícios ou novas publicações ainda podem exigir a reconexão do WebSocket. Os dados da demonstração podem ser redefinidos.
 
 O projeto atende a um único estabelecimento por instância.
 
