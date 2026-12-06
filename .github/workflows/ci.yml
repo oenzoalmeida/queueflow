@@ -80,9 +80,18 @@ jobs:
           java-version: '21'
           cache: maven
           cache-dependency-path: backend/pom.xml
+      - name: Papeis app/migrator (minimo privilegio)
+        env:
+          ADMIN_URL: postgres://queueflow:queueflow@localhost:5433/queueflow
+        run: bash ci/roles.sh queueflow queueflow_app queueflow_migrator queueflow
       - name: Build and start backend
         working-directory: backend
         env:
+          # runtime = papel _app (DML); Flyway = papel _migrator (DDL)
+          SPRING_DATASOURCE_USERNAME: queueflow_app
+          SPRING_DATASOURCE_PASSWORD: ci-app
+          SPRING_FLYWAY_USER: queueflow_migrator
+          SPRING_FLYWAY_PASSWORD: ci-migrator
           # mesmo valor dev-only de backend/src/test/resources/application-test.yml (jar nao ve application-test.yml)
           JWT_SECRET: cXVldWVmbG93LWRldi1vbmx5LXNlY3JldC0zZjliNGQyYS04Y2UxLTRkNWEtYmMyOC00ODM5MWQ4YTdiZWYtdXNlLWVudi1pbi1wcm9kdWN0aW9u
           SPRING_PROFILES_ACTIVE: test
