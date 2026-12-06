@@ -44,6 +44,30 @@ public class UserController {
                 .role(User.Role.ATTENDANT).active(true).mustChangePassword(true).createdAt(Instant.now()).build()));
     }
 
+    public record ResetResp(UserDTO user, String temporaryPassword) {}
+
+    /** Recuperação segura sem e-mail: senha temporária exclusiva, troca obrigatória, sessões antigas revogadas. */
+    @PostMapping("/{id}/reset-password")
+    public org.springframework.http.ResponseEntity<ResetResp> resetPassword(@PathVariable Long id) {
+        User u = users.findById(id).orElseThrow(() -> new ApiException.NotFound("Usuário não encontrado."));
+        String temp = TemporaryPassword.generate();
+        u.setPasswordHash(encoder.encode(temp));
+        u.setMustChangePassword(true);
+        u.setTokenVersion((u.getTokenVersion() == null ? 0 : u.getTokenVersion()) + 1);
+        return org.springframework.http.ResponseEntity.ok()
+                .header("Cache-Control", "no-store")
+                .body(new ResetResp(UserDTO.of(users.save(u)), temp));
+    }
+
+    /** Encerra todas as sessões do usuário sem mudar a senha. */
+    @PostMapping("/{id}/revoke-sessions")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void revokeSessions(@PathVariable Long id) {
+        User u = users.findById(id).orElseThrow(() -> new ApiException.NotFound("Usuário não encontrado."));
+        u.setTokenVersion((u.getTokenVersion() == null ? 0 : u.getTokenVersion()) + 1);
+        users.save(u);
+    }
+
     @PutMapping("/{id}")
     public UserDTO update(@PathVariable Long id, @Valid @RequestBody UpdateReq req) {
         User u = users.findById(id).orElseThrow(() -> new ApiException.NotFound("Usuário não encontrado."));

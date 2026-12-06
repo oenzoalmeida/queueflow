@@ -33,6 +33,20 @@ export default function Attendants() {
     }
   }
 
+  const [tempInfo, setTempInfo] = useState<string | null>(null)
+  const resetPassword = async (u: UserDTO) => {
+    if (!window.confirm('Gerar uma nova senha temporária para esta conta? As sessões atuais dela serão encerradas.')) return
+    setError(null)
+    try {
+      const { data } = await api.post(`/users/${u.id}/reset-password`)
+      setTempInfo(`Senha temporária de ${u.email}: ${data.temporaryPassword}. Aparece só agora e some em 60 segundos. Troca obrigatória no primeiro acesso.`)
+      setTimeout(() => setTempInfo(null), 60000)
+      await load()
+    } catch (err) {
+      setError(errMessage(err))
+    }
+  }
+
   const toggleActive = async (u: UserDTO) => {
     setError(null)
     try {
@@ -50,6 +64,7 @@ export default function Attendants() {
         <h3>Novo atendente</h3>
         {error && <div className="alert error">{error}</div>}
         {okMsg && <div className="alert success">{okMsg}</div>}
+        {tempInfo && <div className="alert success" role="status">{tempInfo}</div>}
         <form className="grid-form" onSubmit={submit}>
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nome completo" required maxLength={120} />
           <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" required />
@@ -79,6 +94,7 @@ export default function Attendants() {
                     <button className="btn small ghost" onClick={() => toggleActive(u)}>
                       {u.active ? 'Desativar' : 'Ativar'}
                     </button>
+                    <button className="btn small ghost" style={{ marginLeft: 6 }} onClick={() => resetPassword(u)}>Redefinir senha</button>
                   </td>
                 </tr>
               ))}
