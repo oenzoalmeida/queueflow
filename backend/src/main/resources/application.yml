@@ -24,3 +24,10 @@ app:
     cookie-same-site: Lax
   cors:
     allowed-origins: http://localhost:5173,http://localhost:4173,http://127.0.0.1:5173,http://127.0.0.1:4173
+  ratelimit:
+    enabled: true
+    limit-per-minute: 10
+    window-seconds: 60
+    login-account-limit: 10
+    # fora de produção não há proxy confiável: X-Forwarded-For é ignorado
+    trust-proxy-headers: false

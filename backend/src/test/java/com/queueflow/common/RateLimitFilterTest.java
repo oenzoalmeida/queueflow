@@ -22,6 +22,8 @@ class RateLimitFilterTest {
         ReflectionTestUtils.setField(filter, "enabled", true);
         ReflectionTestUtils.setField(filter, "limitPerMinute", 3);
         ReflectionTestUtils.setField(filter, "windowSeconds", 60);
+        // estes cenários exercitam o comportamento atrás de proxy confiável (Azure App Service)
+        ReflectionTestUtils.setField(filter, "trustProxyHeaders", true);
     }
 
     private MockHttpServletResponse post(String uri, String ip) throws Exception {

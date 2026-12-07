@@ -24,6 +24,8 @@ public class JwtService {
     public String generate(String email, String role, Integer tokenVersion) {
         Date now = new Date();
         return Jwts.builder().subject(email).claim("role", role).claim("tv", tokenVersion)
+                // jti permite revogar ESTE token no logout sem derrubar outras sessões do usuário
+                .id(java.util.UUID.randomUUID().toString())
                 .issuedAt(now).expiration(new Date(now.getTime() + expirationMs))
                 .signWith(key).compact();
     }

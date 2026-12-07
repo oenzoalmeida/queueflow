@@ -14,6 +14,7 @@ import com.queueflow.user.UserRepository;
 import com.queueflow.ws.WsPublisher;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -192,10 +193,19 @@ public class TicketService {
     @Transactional
     public TicketDTO cancel(long id, Long actorUserId) {
         Ticket t = byId(id);
+        User actor = actorUserId == null ? null : users.findById(actorUserId).orElseThrow();
+        // ATTENDANT só cancela senha vinculada ao guichê que ele próprio reivindicou; ADMIN cancela qualquer uma
+        if (actor == null || actor.getRole() != User.Role.ADMIN) {
+            Counter c = t.getCounter();
+            boolean ownsCounter = actor != null && c != null && c.getCurrentAttendant() != null
+                    && actor.getId().equals(c.getCurrentAttendant().getId());
+            if (!ownsCounter)
+                throw new ApiException(HttpStatus.FORBIDDEN,
+                        "Somente o atendente deste guichê ou um administrador pode cancelar esta senha.");
+        }
         if (t.getStatus() == Ticket.Status.FINISHED || t.getStatus() == Ticket.Status.CANCELLED)
             throw new ApiException.Rule("Não é possível cancelar uma senha %s.".formatted(t.getStatus()));
         t.setStatus(Ticket.Status.CANCELLED);
-        User actor = actorUserId == null ? null : users.findById(actorUserId).orElse(null);
         saveEvent(t, TicketEvent.Type.CANCELLED, actor, t.getCounter());
         ws.display("TICKET_CANCELLED", Map.of("ticket", toDTO(t)));
         return toDTO(t);
@@ -234,6 +244,15 @@ public class TicketService {
                     t == null ? "" : " (atual: %s)".formatted(t.getStatus())));
         // returns fully managed entity
         return tickets.findById(t.getId()).orElseThrow();
+    }
+
+    /** Leitura/cancelamento por ATTENDANT exigem guichê reivindicado pelo próprio usuário; ADMIN é livre. */
+    public void requireCounterAccess(Long counterId, Long userId) {
+        User user = users.findById(userId).orElseThrow();
+        if (user.getRole() == User.Role.ADMIN) return;
+        Counter counter = counterById(counterId);
+        if (counter.getCurrentAttendant() == null || !user.getId().equals(counter.getCurrentAttendant().getId()))
+            throw new ApiException(HttpStatus.FORBIDDEN, "Selecione este guichê antes de consultá-lo.");
     }
 
     private void requireOwnership(Counter counter, User attendant) {

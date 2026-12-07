@@ -40,6 +40,15 @@ public class RateLimitFilter extends OncePerRequestFilter {
     @Value("${app.ratelimit.window-seconds:60}")
     private long windowSeconds;
 
+    /**
+     * Só honre X-Forwarded-For/X-Real-IP quando há um proxy confiável na frente
+     * (produção: Azure App Service, que anexa o IP real do cliente como ÚLTIMO item).
+     * Fora desse contexto o cabeçalho é controlado por quem chama e seria usado
+     * para zerar a própria cota: com false, o bucket usa o endereço da conexão.
+     */
+    @Value("${app.ratelimit.trust-proxy-headers:false}")
+    private boolean trustProxyHeaders;
+
     private record Window(AtomicLong start, AtomicInteger count) {}
 
     @Override
@@ -86,7 +95,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
      * bucket usa o ÚLTIMO item — nunca o primeiro, que o cliente controla. Sem XFF
      * (dev/local), cai para X-Real-IP e depois para o endereço da conexão.
      */
-    private static String clientIp(HttpServletRequest request) {
+    private String clientIp(HttpServletRequest request) {
+        if (!trustProxyHeaders) {
+            return request.getRemoteAddr();
+        }
         String xff = request.getHeader("X-Forwarded-For");
         if (xff != null && !xff.isBlank()) {
             String[] parts = xff.split(",");

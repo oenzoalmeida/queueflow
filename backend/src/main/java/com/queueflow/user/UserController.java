@@ -17,6 +17,7 @@ public class UserController {
 
     private final UserRepository users;
     private final org.springframework.security.crypto.password.PasswordEncoder encoder;
+    private final com.queueflow.config.SessionRevocationService sessionRevocation;
 
     public record CreateReq(@NotBlank @Size(max = 120) String name,
                             @NotBlank @Email String email,
@@ -54,9 +55,11 @@ public class UserController {
         u.setPasswordHash(encoder.encode(temp));
         u.setMustChangePassword(true);
         u.setTokenVersion((u.getTokenVersion() == null ? 0 : u.getTokenVersion()) + 1);
+        User saved = users.save(u);
+        sessionRevocation.bumpTokenVersion(saved.getEmail(), saved.getTokenVersion());
         return org.springframework.http.ResponseEntity.ok()
                 .header("Cache-Control", "no-store")
-                .body(new ResetResp(UserDTO.of(users.save(u)), temp));
+                .body(new ResetResp(UserDTO.of(saved), temp));
     }
 
     /** Encerra todas as sessões do usuário sem mudar a senha. */
@@ -65,7 +68,8 @@ public class UserController {
     public void revokeSessions(@PathVariable Long id) {
         User u = users.findById(id).orElseThrow(() -> new ApiException.NotFound("Usuário não encontrado."));
         u.setTokenVersion((u.getTokenVersion() == null ? 0 : u.getTokenVersion()) + 1);
-        users.save(u);
+        User saved = users.save(u);
+        sessionRevocation.bumpTokenVersion(saved.getEmail(), saved.getTokenVersion());
     }
 
     @PutMapping("/{id}")
@@ -90,6 +94,9 @@ public class UserController {
                 throw new ApiException.Rule("Não é possível desativar um administrador.");
             u.setActive(req.active());
         }
-        return UserDTO.of(users.save(u));
+        User saved = users.save(u);
+        sessionRevocation.bumpTokenVersion(saved.getEmail(), saved.getTokenVersion());
+        sessionRevocation.setUserDisabled(saved.getEmail(), !saved.isActive());
+        return UserDTO.of(saved);
     }
 }

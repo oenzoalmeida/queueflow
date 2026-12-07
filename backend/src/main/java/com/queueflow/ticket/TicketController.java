@@ -20,7 +20,9 @@ public class TicketController {
     public record CounterReq(Long counterId) {}
 
     @GetMapping("/state")
-    public Map<String, Object> state(@RequestParam Long counterId) {
+    public Map<String, Object> state(@RequestParam Long counterId, @AuthenticationPrincipal AuthUser user) {
+        // atendente só consulta o estado do próprio guichê reivindicado; ADMIN consulta qualquer um
+        service.requireCounterAccess(counterId, user.id());
         Map<String, Object> result = new HashMap<>();
         result.put("current", service.currentDtoFor(counterId));
         result.put("waiting", service.waitingCount());
