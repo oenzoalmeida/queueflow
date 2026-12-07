@@ -26,6 +26,10 @@ app:
     cookie-same-site: Lax
   cors:
     allowed-origins: ${FRONTEND_URL:http://localhost:5173}
+  ratelimit:
+    # o front-end do Azure App Service sempre anexa o IP real do cliente como
+    # ÚLTIMO item do X-Forwarded-For; os anteriores podem ser forjados (o filtro usa o último)
+    trust-proxy-headers: true
 
 queueflow:
   bootstrap:

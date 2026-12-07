@@ -24,6 +24,7 @@ import java.util.List;
 public class JwtAuthFilter extends OncePerRequestFilter {
     private final JwtService jwtService;
     private final UserRepository userRepository;
+    private final SessionRevocationService sessionRevocation;
 
     @Override
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
@@ -34,7 +35,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
             if (token != null) {
                 var claims = jwtService.parse(token);
-                if (claims != null) {
+                if (claims != null && !sessionRevocation.isTokenRevoked(claims.getId())) {
                     var userOpt = userRepository.findByEmailIgnoreCase(claims.getSubject());
                     if (userOpt.isPresent()) {
                         User user = userOpt.get();

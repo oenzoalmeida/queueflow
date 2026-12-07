@@ -289,6 +289,11 @@ class FlowIT {
         assertNotNull(setCookie);
         assertTrue(setCookie.startsWith("qf_session="));
         assertTrue(setCookie.contains("Max-Age=0"));
+
+        // o logout revoga o token apresentado (auditoria v4): os testes seguintes usam uma sessão nova
+        var relogin = post("/api/auth/login", Map.of("email", "att1@test.io", "password", "NovaSenhaAtt1!"), null);
+        assertEquals(HttpStatus.OK, relogin.getStatusCode());
+        att1Session = sessionCookie(relogin);
     }
 
     @Test
@@ -344,13 +349,17 @@ class FlowIT {
         var hist = exchange(HttpMethod.GET, "/api/history?status=WAITING&size=1", null, adminSession);
         long id = hist.getBody().path("content").get(0).path("ticket").path("id").asLong();
 
-        var cancel = post("/api/tickets/" + id + "/cancel", null, att1Session);
+        // regra nova (auditoria v4, item 09): atendente não cancela senha fora do próprio guichê
+        var denied = post("/api/tickets/" + id + "/cancel", null, att1Session);
+        assertEquals(HttpStatus.FORBIDDEN, denied.getStatusCode());
+
+        var cancel = post("/api/tickets/" + id + "/cancel", null, adminSession);
         assertEquals(HttpStatus.OK, cancel.getStatusCode());
         assertEquals("CANCELLED", body(cancel).path("status").asText());
 
         Integer recorded = jdbc.queryForObject(
                 "SELECT count(*) FROM ticket_events WHERE ticket_id = ? AND type = 'CANCELLED' AND attendant_id IS NOT NULL",
                 Integer.class, id);
-        assertEquals(1, recorded, "cancelamento deve registrar o atendente no evento");
+        assertEquals(1, recorded, "cancelamento deve registrar o autor no evento");
     }
 }

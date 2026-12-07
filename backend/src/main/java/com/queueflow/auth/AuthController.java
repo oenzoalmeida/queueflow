@@ -4,6 +4,7 @@ import com.queueflow.user.User;
 import com.queueflow.common.ApiException;
 import com.queueflow.config.JwtAuthFilter.AuthUser;
 import com.queueflow.config.JwtService;
+import com.queueflow.config.SessionRevocationService;
 import com.queueflow.establishment.EstablishmentRepository;
 import com.queueflow.user.UserRepository;
 import jakarta.validation.constraints.Email;
@@ -34,6 +35,8 @@ public class AuthController {
     private final EstablishmentRepository establishments;
     private final PasswordEncoder encoder;
     private final JwtService jwt;
+    private final SessionRevocationService sessionRevocation;
+    private final LoginAttemptLimiter loginLimiter;
 
     @Value("${app.auth.cookie-secure:false}")
     private boolean cookieSecure;
@@ -85,6 +88,7 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<LoginResp> login(@RequestBody LoginReq req) {
+        loginLimiter.check(req.email()); // cota por conta, complementar ao limite por IP
         User user = users.findByEmailIgnoreCase(req.email().trim())
                 .orElseThrow(() -> new BadCredentialsException("Credenciais inválidas."));
         if (!user.isActive()) throw new ApiException(HttpStatus.FORBIDDEN, "Usuário desativado. Contate um administrador.");
@@ -93,7 +97,16 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<Void> logout() {
+    public ResponseEntity<Void> logout(
+            @CookieValue(name = SESSION_COOKIE, required = false) String presentedToken) {
+        // revoga o token apresentado (lista de revogação): ele deixa de autenticar HTTP e WS
+        // imediatamente, sem esperar a expiração natural de 24h
+        if (presentedToken != null && !presentedToken.isBlank()) {
+            var claims = jwt.parse(presentedToken);
+            if (claims != null) {
+                sessionRevocation.revokeToken(claims.getId(), claims.getExpiration().toInstant());
+            }
+        }
         ResponseCookie cookie = ResponseCookie.from(SESSION_COOKIE, "")
                 .httpOnly(true)
                 .secure(cookieSecure)
@@ -114,7 +127,9 @@ public class AuthController {
         user.setPasswordHash(encoder.encode(req.newPassword()));
         user.setMustChangePassword(false);
         user.setTokenVersion((user.getTokenVersion() == null ? 0 : user.getTokenVersion()) + 1); // revoga sessões anteriores
-        return authenticated(users.save(user));
+        User saved = users.save(user);
+        sessionRevocation.bumpTokenVersion(saved.getEmail(), saved.getTokenVersion()); // derruba sessões WS antigas na hora
+        return authenticated(saved);
     }
 
     @GetMapping("/me")

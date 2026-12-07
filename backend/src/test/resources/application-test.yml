@@ -12,7 +12,10 @@ spring:
 
 app:
   jwt:
-    secret: cXVldWVmbG93LWRldi1vbmx5LXNlY3JldC0zZjliNGQyYS04Y2UxLTRkNWEtYmMyOC00ODM5MWQ4YTdiZWYtdXNlLWVudi1pbi1wcm9kdWN0aW9u
+    # valor exclusivo de testes automatizados, gerado em 07/12/2026; sem relação com
+    # qualquer ambiente real e nunca usado fora da suíte (o valor histórico anterior,
+    # presente também no histórico público, foi aposentado — ver item 13 do relatório v4)
+    secret: QBTaE+78SV8mW3jYEXlPbrMO2ua+4uhnphhN7PbJeBqo3bETO/CGqymxJCKNgixq
     expiration-ms: 86400000
   cors:
     allowed-origins: http://localhost:5173

@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @AutoConfigureTestRestTemplate
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
-@TestPropertySource(properties = {"app.ratelimit.enabled=true", "app.ratelimit.limit-per-minute=3"})
+@TestPropertySource(properties = {"app.ratelimit.enabled=true", "app.ratelimit.limit-per-minute=3", "app.ratelimit.trust-proxy-headers=true"})
 class RateLimitIT {
 
     @Autowired TestRestTemplate rest;
