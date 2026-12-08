@@ -149,9 +149,7 @@ Interface e API (produção): `https://queueflow-backend-oe.azurewebsites.net` (
 
 Hospedagem: Azure App Service B1, container GHCR, Always On + WebSockets.
 
-Banco de dados: PostgreSQL gerenciado no Aiven (preservado na migração Render → Azure).
-
-As instruções do ambiente anterior no Render/Netlify (`DEPLOY.md`, `render.yaml`, `netlify.toml`, `frontend/vercel.json`) foram removidas da árvore atual e podem ser consultadas no histórico do Git. O plano de Cloud Run em `docs/cloudrun-deploy.md` também é histórico e não descreve a hospedagem atual.
+Banco de dados: PostgreSQL gerenciado no Aiven.
 
 ## Status
 
@@ -159,7 +157,7 @@ Versão estável publicada e em produção nos links acima.
 
 ## Limitações conhecidas
 
-O backend está documentado em Azure App Service B1 com Always On. Com o Always On ativo, o backend não hiberna por inatividade, comportamento que existia na hospedagem anterior no Render. Reinícios ou novas publicações ainda podem exigir a reconexão do WebSocket. Os dados da demonstração podem ser redefinidos.
+O backend está documentado em Azure App Service B1 com Always On. Com o Always On ativo, o backend não hiberna por inatividade. Reinícios ou novas publicações ainda podem exigir a reconexão do WebSocket. Os dados da demonstração podem ser redefinidos.
 
 O projeto atende a um único estabelecimento por instância.
 
