@@ -51,4 +51,22 @@ class SameOriginWebIT {
         var ok = rest.exchange("/api/auth/logout", HttpMethod.POST, new HttpEntity<>(own), String.class);
         assertEquals(HttpStatus.NO_CONTENT, ok.getStatusCode());
     }
+
+    @Test
+    void cspIsSentOnPagesAndApiAndAllowsOnlyWhatTheUiUses() {
+        HttpHeaders h = new HttpHeaders();
+        h.add(HttpHeaders.HOST, "app.example.test");
+        for (String path : new String[] {"/", "/login", "/api/auth/me", "/api/public/health"}) {
+            var r = rest.exchange(path, HttpMethod.GET, new HttpEntity<>(h), String.class);
+            String csp = r.getHeaders().getFirst("Content-Security-Policy");
+            assertNotNull(csp, path);
+            assertTrue(csp.contains("default-src 'self'"), path);
+            assertTrue(csp.contains("script-src 'self';"), "sem unsafe-inline em script: " + path);
+            assertFalse(csp.contains("script-src 'self' 'unsafe"), path);
+            assertTrue(csp.contains("frame-ancestors 'none'"), path);
+            assertTrue(csp.contains("object-src 'none'"), path);
+            assertTrue(csp.matches(".*connect-src 'self' ws://[A-Za-z0-9.:-]+ wss://[A-Za-z0-9.:-]+;.*"), path);
+            assertTrue(csp.contains("https://fonts.googleapis.com") && csp.contains("https://fonts.gstatic.com"), path);
+        }
+    }
 }

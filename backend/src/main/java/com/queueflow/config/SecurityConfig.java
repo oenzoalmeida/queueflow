@@ -53,6 +53,7 @@ public class SecurityConfig {
             }
         };
         http.csrf(csrf -> csrf.disable())
+            .headers(h -> h.addHeaderWriter(CspHeaderWriter.INSTANCE))
             .cors(cors -> cors.configurationSource(corsSource()))
             .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .exceptionHandling(ex -> ex.authenticationEntryPoint(jsonEntry).accessDeniedHandler(jsonDenied))
