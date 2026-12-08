@@ -36,7 +36,7 @@ export default function ChangePassword() {
   }
 
   return (
-    <div className="login-page">
+    <main className="login-page">
       <form className="login-card" onSubmit={submit}>
         <h1>QueueFlow</h1>
         <p className="muted">Troca de senha obrigatória no primeiro acesso</p>
@@ -54,6 +54,6 @@ export default function ChangePassword() {
           Sair
         </button>
       </form>
-    </div>
+    </main>
   )
 }

@@ -4,7 +4,7 @@ import { usePageTitle } from '../usePageTitle'
 export default function NotFound() {
   usePageTitle('Página não encontrada')
   return (
-    <div className="login-page">
+    <main className="login-page">
       <div className="login-card">
         <h1>404</h1>
         <p className="muted">Página não encontrada.</p>
@@ -13,6 +13,6 @@ export default function NotFound() {
           Voltar ao início
         </Link>
       </div>
-    </div>
+    </main>
   )
 }
