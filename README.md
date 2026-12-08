@@ -133,6 +133,8 @@ Autenticação por JWT e autorização por papel: telas administrativas exigem `
 
 Senhas armazenadas apenas como hash. A conta administrativa é provisionada internamente pelo bootstrap do backend, sem credencial pública.
 
+Revogação de sessões: logout, troca ou redefinição de senha, "revogar sessões" e desativação de conta invalidam o token no HTTP e suspendem na hora a entrega de mensagens WebSocket já abertas (backend/src/main/java/com/queueflow/config/SessionRevocationService.java e WebSocketConfig.java, com testes em SessionRevocationIT). Limites conhecidos: (1) um WebSocket já aberto não é fechado ativamente, ele permanece conectado, mas deixa de receber dados; (2) o estado de revogação por usuário fica em memória e pressupõe instância única; (3) o papel do usuário é lido no CONNECT e a mudança de papel não é reavaliada em socket aberto, hoje não existe endpoint que altere papéis.
+
 Totem e display são públicos por design e não coletam dados pessoais dos clientes atendidos.
 
 Páginas de [Termos de Uso](https://queueflow-backend-oe.azurewebsites.net/termos) e [Política de Privacidade](https://queueflow-backend-oe.azurewebsites.net/privacidade) disponíveis no rodapé do login.
