@@ -60,7 +60,7 @@ export default function Login() {
           <label htmlFor="login-email">Email</label>
           <input id="login-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@empresa.com" required autoFocus />
           <label htmlFor="login-password">Senha</label>
-          <PasswordField id="login-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" required />
+          <PasswordField id="login-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Sua senha" required />
           <button className="btn primary" disabled={loading}>
             {loading ? 'Entrando…' : 'Entrar'}
           </button>
