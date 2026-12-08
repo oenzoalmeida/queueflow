@@ -30,7 +30,7 @@ export default function Login() {
   }
 
   return (
-    <div className="login-page">
+    <main className="login-page">
       <div className="login-shell">
         <aside className="login-brand">
           <span className="login-brand-ticket" aria-hidden="true">A012</span>
@@ -69,6 +69,6 @@ export default function Login() {
           </p>
         </form>
       </div>
-    </div>
+    </main>
   )
 }
