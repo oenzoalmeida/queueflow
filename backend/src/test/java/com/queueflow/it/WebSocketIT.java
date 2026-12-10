@@ -10,6 +10,8 @@ import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.http.*;
 import org.springframework.messaging.simp.stomp.*;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.web.socket.WebSocketHttpHeaders;
 import org.springframework.web.socket.client.standard.StandardWebSocketClient;
@@ -29,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * WebSocket/STOMP integration over real PostgreSQL (queueflow_test on :5433).
  * Assumes the same fresh-DB, sequential-class suite as FlowIT (FlowIT runs first
  * alphabetically and leaves queues/users in place); defensive setup reuses or
- * creates what it needs through the public/admin APIs, never raw SQL inserts.
+ * creates queues/attendants/counters through the admin APIs after seeding a test-only admin.
  *
  * Covers: broadcast of TICKET_ISSUED/TICKET_CALLED on /topic/display after commit,
  * subscription authorization on /topic/attendant (denied anonymous, allowed with
@@ -43,6 +45,8 @@ class WebSocketIT {
 
     @LocalServerPort int port;
     @Autowired TestRestTemplate rest;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired PasswordEncoder encoder;
     final ObjectMapper mapper = new ObjectMapper();
 
     static String adminSession, wsAttSession;
@@ -94,21 +98,14 @@ class WebSocketIT {
     @Test
     @Order(0)
     void setup_queueAttendantAndCounter() {
-        // reutiliza uma fila existente (FlowIT) ou cria uma via bootstrap admin
+        // reutiliza uma fila existente (FlowIT) ou cria uma via API admin
         var queues = rest.getForEntity("/api/public/queues", JsonNode.class);
         if (queues.getBody() != null && queues.getBody().isArray() && !queues.getBody().isEmpty()) {
             wsQueueId = queues.getBody().get(0).path("id").asLong();
         }
-        var adminLogin = post("/api/auth/login", Map.of("email", "admin@test.io", "password", "Secret1!23456"), null);
-        if (adminLogin.getStatusCode() == HttpStatus.OK) {
-            adminSession = sessionCookie(adminLogin);
-        } else {
-            // suíte rodando só esta classe: bootstrap do zero
-            var reg = post("/api/auth/register",
-                    Map.of("name", "Admin", "email", "admin@test.io", "password", "Secret1!23456"), null);
-            assertEquals(HttpStatus.OK, reg.getStatusCode());
-            adminSession = sessionCookie(reg);
-        }
+        var adminLogin = post("/api/auth/login", AdminFixture.loginBody(jdbc, encoder), null);
+        assertEquals(HttpStatus.OK, adminLogin.getStatusCode());
+        adminSession = sessionCookie(adminLogin);
         if (wsQueueId == null) {
             var q = post("/api/queues", Map.of("name", "Fila WS", "prefix", "W"), adminSession);
             assertEquals(HttpStatus.OK, q.getStatusCode());

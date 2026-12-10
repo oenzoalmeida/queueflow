@@ -84,9 +84,17 @@ jobs:
         env:
           ADMIN_URL: postgres://queueflow:queueflow@localhost:5433/queueflow
         run: bash ci/roles.sh queueflow queueflow_app queueflow_migrator queueflow
-      - name: Generate ephemeral JWT secret for this run
-        # segredo exclusivo do CI: gerado por execução, nunca reutilizado nem versionado
-        run: echo "JWT_SECRET=$(openssl rand -base64 48)" >> "$GITHUB_ENV"
+      - name: Generate ephemeral backend credentials for E2E
+        # Somente no banco descartável deste job; nada é reutilizado ou versionado.
+        run: |
+          {
+            echo "JWT_SECRET=$(openssl rand -base64 48)"
+            echo "QUEUEFLOW_BOOTSTRAP_ADMIN_EMAIL=admin-e2e@test.io"
+            echo "QUEUEFLOW_BOOTSTRAP_ADMIN_PASSWORD=$(openssl rand -hex 16)"
+            echo "QUEUEFLOW_BOOTSTRAP_ATTENDANT_EMAIL=bootstrap-attendant-e2e@test.io"
+            echo "QUEUEFLOW_BOOTSTRAP_ATTENDANT_PASSWORD=$(openssl rand -hex 16)"
+            echo "E2E_ADMIN_FINAL_PASSWORD=$(openssl rand -hex 16)"
+          } >> "$GITHUB_ENV"
       - name: Build and start backend
         working-directory: backend
         env:
@@ -96,6 +104,7 @@ jobs:
           SPRING_FLYWAY_USER: queueflow_migrator
           SPRING_FLYWAY_PASSWORD: ci-migrator
           SPRING_PROFILES_ACTIVE: test
+          QUEUEFLOW_BOOTSTRAP_ENABLED: 'true'
         run: |
           bash ./mvnw --batch-mode --no-transfer-progress -DskipTests package
           nohup java -jar target/*.jar > /tmp/backend.log 2>&1 &

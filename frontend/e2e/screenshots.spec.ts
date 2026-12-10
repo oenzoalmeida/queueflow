@@ -1,4 +1,5 @@
-import { test, expect, type APIRequestContext } from '@playwright/test'
+import { test, expect } from '@playwright/test'
+import { loginAdmin } from './admin-fixture'
 
 /**
  * Gera as capturas reais usadas no README/LinkedIn, contra o mesmo ambiente
@@ -8,19 +9,11 @@ import { test, expect, type APIRequestContext } from '@playwright/test'
  */
 
 const API = process.env.E2E_API_URL ?? 'http://localhost:8080/api'
-const ADMIN = { name: 'Admin E2E', email: 'admin-e2e@test.io', password: 'SenhaAdmin123' }
 const DIR = '../docs/screenshots'
 
 test('capturas das telas para documentação', async ({ page, request, browser }) => {
   test.setTimeout(300_000) // CI e mais lenta que o ambiente local
-  // bootstrap idempotente: se o admin já existe (spec principal rodou antes), só faz login
-  const reg = await request.post(`${API}/auth/register`, {
-    data: { name: ADMIN.name, email: ADMIN.email, password: ADMIN.password },
-  })
-  if (!reg.ok()) {
-    const login = await request.post(`${API}/auth/login`, { data: { email: ADMIN.email, password: ADMIN.password } })
-    expect(login.ok()).toBeTruthy()
-  }
+  const admin = await loginAdmin(request, API)
 
   // garante dados visíveis: fila S + 2 senhas aguardando (idempotente p/ rerodadas locais)
   const list = await request.get(`${API}/queues`)
@@ -51,8 +44,8 @@ test('capturas das telas para documentação', async ({ page, request, browser }
   await page.goto('/login')
   await page.screenshot({ path: `${DIR}/login.png` })
 
-  await page.getByLabel(/e-?mail/i).fill(ADMIN.email)
-  await page.getByLabel('Senha', { exact: true }).fill(ADMIN.password)
+  await page.getByLabel(/e-?mail/i).fill(admin.email)
+  await page.getByLabel('Senha', { exact: true }).fill(admin.password)
   await page.getByRole('button', { name: 'Entrar' }).click()
   await expect(page).toHaveTitle('Dashboard · QueueFlow')
   await page.getByText('Senhas hoje').waitFor()

@@ -5,7 +5,6 @@ import com.queueflow.common.ApiException;
 import com.queueflow.config.JwtAuthFilter.AuthUser;
 import com.queueflow.config.JwtService;
 import com.queueflow.config.SessionRevocationService;
-import com.queueflow.establishment.EstablishmentRepository;
 import com.queueflow.user.UserRepository;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -21,7 +20,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Duration;
-import java.time.Instant;
 import java.util.Map;
 
 @RestController
@@ -32,7 +30,6 @@ public class AuthController {
     public static final String SESSION_COOKIE = "qf_session";
 
     private final UserRepository users;
-    private final EstablishmentRepository establishments;
     private final PasswordEncoder encoder;
     private final JwtService jwt;
     private final SessionRevocationService sessionRevocation;
@@ -44,10 +41,6 @@ public class AuthController {
     @Value("${app.auth.cookie-same-site:Lax}")
     private String cookieSameSite;
 
-    public record RegisterReq(
-            @NotBlank(message = "Informe o nome") String name,
-            @NotBlank @Email(message = "Email inválido") String email,
-            @NotBlank @Size(min = 12, max = 72, message = "A senha deve ter entre 12 e 72 caracteres") String password) {}
     public record LoginReq(@NotBlank @Email String email, @NotBlank String password) {}
     public record LoginResp(Long id, String name, String email, String role, boolean mustChangePassword) {
         public static LoginResp of(User u) { return new LoginResp(u.getId(), u.getName(), u.getEmail(), u.getRole().name(), u.isMustChangePassword()); }
@@ -55,36 +48,6 @@ public class AuthController {
     public record ChangePasswordReq(
             @NotBlank(message = "Informe a senha atual") String currentPassword,
             @NotBlank @Size(min = 12, max = 72, message = "A nova senha deve ter entre 12 e 72 caracteres") String newPassword) {}
-
-    /**
-     * Cadastro público existe apenas para o bootstrap: o PRIMEIRO usuário do
-     * sistema (que vira ADMIN). Com qualquer usuário já cadastrado, o endpoint
-     * fecha — antes qualquer visitante criava uma conta de atendente e operava
-     * a fila (chamar/finalizar senhas). Novos usuários são criados por um
-     * administrador em /api/users, com troca de senha obrigatória no 1º acesso.
-     */
-    @PostMapping("/register")
-    @org.springframework.transaction.annotation.Transactional
-    public ResponseEntity<LoginResp> register(@jakarta.validation.Valid @RequestBody RegisterReq req) {
-        users.lockUserProvisioning(); // serializa a checagem de primeiro usuário
-        if (users.count() > 0)
-            throw new ApiException(HttpStatus.FORBIDDEN,
-                    "Cadastro público indisponível. Novos usuários são criados por um administrador.");
-        User user = User.builder()
-                .name(req.name().trim())
-                .email(req.email().trim())
-                .passwordHash(encoder.encode(req.password()))
-                .role(User.Role.ADMIN)
-                .active(true)
-                .createdAt(Instant.now())
-                .build();
-        if (establishments.count() == 0) {
-            establishments.save(com.queueflow.establishment.Establishment.builder()
-                    .name("Estabelecimento Principal").createdAt(Instant.now()).build());
-        }
-        User saved = users.save(user);
-        return authenticated(saved);
-    }
 
     @PostMapping("/login")
     public ResponseEntity<LoginResp> login(@RequestBody LoginReq req) {

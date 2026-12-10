@@ -33,7 +33,6 @@ class ForcedChangeIT {
     @Autowired PasswordEncoder encoder;
 
     static final String EMAIL = "forced-admin@test.io";
-    static final String OTHER = "forced-other@test.io";
     static final String TEMP = "Temp123!";
     static final String NEW = "NovaSenha456!";
     static String session;
@@ -62,7 +61,7 @@ class ForcedChangeIT {
     @Test
     @Order(99)
     void cleanupRows() {
-        jdbc.update("DELETE FROM users WHERE email IN (?, ?)", EMAIL, OTHER);
+        jdbc.update("DELETE FROM users WHERE email = ?", EMAIL);
     }
 
     @Test
@@ -138,13 +137,5 @@ class ForcedChangeIT {
         var newLogin = post("/api/auth/login", Map.of("email", EMAIL, "password", NEW), null);
         assertEquals(HttpStatus.OK, newLogin.getStatusCode());
         assertFalse(newLogin.getBody().path("mustChangePassword").asBoolean());
-    }
-
-    @Test
-    @Order(7)
-    void publicRegisterIsClosedOnceAnyUserExists() {
-        // cadastro público é só para o bootstrap do primeiro usuário; depois disso, 403
-        var reg = post("/api/auth/register", Map.of("name", "Sem Flag", "email", OTHER, "password", "Secret1!23456"), null);
-        assertEquals(HttpStatus.FORBIDDEN, reg.getStatusCode(), "register must be bootstrap-only");
     }
 }

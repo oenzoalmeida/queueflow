@@ -10,6 +10,7 @@ import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRe
 import org.springframework.http.*;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.time.LocalDate;
@@ -36,6 +37,7 @@ class FlowIT {
 
     @Autowired TestRestTemplate rest;
     @Autowired JdbcTemplate jdbc;
+    @Autowired PasswordEncoder encoder;
     final ObjectMapper mapper = new ObjectMapper();
 
     static String adminSession, att1Session, att2Session;
@@ -89,18 +91,12 @@ class FlowIT {
 
     @Test
     @Order(1)
-    void firstUserIsAdmin_publicRegisterCloses_attendantsProvisionedByAdmin() {
-        var reg1 = post("/api/auth/register",
-                Map.of("name", "Admin", "email", "admin@test.io", "password", "Secret1!23456"), null);
-        assertEquals(HttpStatus.OK, reg1.getStatusCode());
-        assertEquals("ADMIN", body(reg1).path("role").asText());
-        assertFalse(body(reg1).has("token"));
-        adminSession = sessionCookie(reg1);
-
-        // com um usuário existente, o cadastro público fecha (antes criava atendente livremente)
-        var reg2 = post("/api/auth/register",
-                Map.of("name", "Tardio", "email", "late@test.io", "password", "Secret1!23456"), null);
-        assertEquals(HttpStatus.FORBIDDEN, reg2.getStatusCode(), "register must be bootstrap-only");
+    void adminProvisionedInternally_canProvisionAttendants() {
+        var login = post("/api/auth/login", AdminFixture.loginBody(jdbc, encoder), null);
+        assertEquals(HttpStatus.OK, login.getStatusCode());
+        assertEquals("ADMIN", body(login).path("role").asText());
+        assertFalse(body(login).has("token"));
+        adminSession = sessionCookie(login);
 
         // atendentes são provisionados pelo admin, com senha provisória e troca obrigatória
         var mk1 = post("/api/users",
@@ -117,11 +113,6 @@ class FlowIT {
         att1Session = provisionAttendant("att1@test.io", "Secret1!23456", "NovaSenhaAtt1!");
         att2Session = provisionAttendant("att2@test.io", "Secret1!23456", "NovaSenhaAtt2!");
 
-        var login = post("/api/auth/login", Map.of("email", "admin@test.io", "password", "Secret1!23456"), null);
-        assertEquals(HttpStatus.OK, login.getStatusCode());
-        assertFalse(body(login).has("token"));
-        assertNotNull(sessionCookie(login));
-
         var me = exchange(HttpMethod.GET, "/api/auth/me", null, adminSession);
         assertEquals(HttpStatus.OK, me.getStatusCode());
         assertEquals("ADMIN", body(me).path("role").asText());
@@ -130,7 +121,7 @@ class FlowIT {
         assertEquals(HttpStatus.OK, attendantMe.getStatusCode());
         assertEquals("ATTENDANT", body(attendantMe).path("role").asText());
 
-        var bad = post("/api/auth/login", Map.of("email", "admin@test.io", "password", "wrong"), null);
+        var bad = post("/api/auth/login", Map.of("email", AdminFixture.EMAIL, "password", "wrong"), null);
         assertEquals(HttpStatus.UNAUTHORIZED, bad.getStatusCode());
     }
 

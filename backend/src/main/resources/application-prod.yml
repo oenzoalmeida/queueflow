@@ -31,14 +31,6 @@ app:
     # ÚLTIMO item do X-Forwarded-For; os anteriores podem ser forjados (o filtro usa o último)
     trust-proxy-headers: true
 
-queueflow:
-  bootstrap:
-    enabled: ${QUEUEFLOW_BOOTSTRAP_ENABLED:false}
-    admin-email: ${QUEUEFLOW_BOOTSTRAP_ADMIN_EMAIL:}
-    admin-password: ${QUEUEFLOW_BOOTSTRAP_ADMIN_PASSWORD:}
-    attendant-email: ${QUEUEFLOW_BOOTSTRAP_ATTENDANT_EMAIL:}
-    attendant-password: ${QUEUEFLOW_BOOTSTRAP_ATTENDANT_PASSWORD:}
-
 logging:
   structured:
     format:

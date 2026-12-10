@@ -31,3 +31,12 @@ app:
     login-account-limit: 10
     # fora de produção não há proxy confiável: X-Forwarded-For é ignorado
     trust-proxy-headers: false
+
+# Provisionamento interno do servidor, desativado por padrão em qualquer perfil.
+queueflow:
+  bootstrap:
+    enabled: ${QUEUEFLOW_BOOTSTRAP_ENABLED:false}
+    admin-email: ${QUEUEFLOW_BOOTSTRAP_ADMIN_EMAIL:}
+    admin-password: ${QUEUEFLOW_BOOTSTRAP_ADMIN_PASSWORD:}
+    attendant-email: ${QUEUEFLOW_BOOTSTRAP_ATTENDANT_EMAIL:}
+    attendant-password: ${QUEUEFLOW_BOOTSTRAP_ATTENDANT_PASSWORD:}
