@@ -7,6 +7,8 @@ import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.*;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.util.Map;
@@ -25,6 +27,8 @@ import static org.junit.jupiter.api.Assertions.*;
 class TicketPermissionIT {
 
     @Autowired TestRestTemplate rest;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired PasswordEncoder encoder;
 
     static String adminSession, attASession, attBSession;
     static Long queueId, counterAId, counterBId;
@@ -58,16 +62,9 @@ class TicketPermissionIT {
     @Test
     @Order(0)
     void setup_usersQueueAndCounters() {
-        var adminLogin = call(HttpMethod.POST, "/api/auth/login",
-                Map.of("email", "admin@test.io", "password", "Secret1!23456"), null);
-        if (adminLogin.getStatusCode() == HttpStatus.OK) {
-            adminSession = sessionCookie(adminLogin);
-        } else {
-            var reg = call(HttpMethod.POST, "/api/auth/register",
-                    Map.of("name", "Admin", "email", "admin@test.io", "password", "Secret1!23456"), null);
-            assertEquals(HttpStatus.OK, reg.getStatusCode());
-            adminSession = sessionCookie(reg);
-        }
+        var adminLogin = call(HttpMethod.POST, "/api/auth/login", AdminFixture.loginBody(jdbc, encoder), null);
+        assertEquals(HttpStatus.OK, adminLogin.getStatusCode());
+        adminSession = sessionCookie(adminLogin);
         attASession = freshAttendant("perm-a@test.io", "AtendenteA1!");
         attBSession = freshAttendant("perm-b@test.io", "AtendenteB1!");
 

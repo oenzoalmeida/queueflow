@@ -1,24 +1,19 @@
-import { test, expect, type Browser, type APIRequestContext } from '@playwright/test'
+import { test, expect, type APIRequestContext } from '@playwright/test'
+import { loginAdmin } from './admin-fixture'
 
 /**
  * Fluxo crítico ponta a ponta em navegador real:
  * totem emite senha -> atendente chama no guichê -> display público mostra a
  * chamada em tempo real via WebSocket (sem reload).
  *
- * Pré-condição: banco PostgreSQL vazio (o bootstrap cria o primeiro admin).
+ * Pré-condição: admin provisionado pelo backend em um banco PostgreSQL descartável.
  * As capturas em docs/screenshots são geradas por e2e/screenshots.spec.ts.
  */
 
 const API = process.env.E2E_API_URL ?? 'http://localhost:8080/api'
-const ADMIN = { name: 'Admin E2E', email: 'admin-e2e@test.io', password: 'SenhaAdmin123' }
 const ATT = { name: 'Ana E2E', email: 'ana-e2e@test.io', temp: 'SenhaTemp1234', final: 'SenhaAna12345' }
 
-async function bootstrapBackend(req: APIRequestContext) {
-  const reg = await req.post(`${API}/auth/register`, {
-    data: { name: ADMIN.name, email: ADMIN.email, password: ADMIN.password },
-  })
-  expect(reg.ok(), 'bootstrap do admin (banco deve estar vazio)').toBeTruthy()
-
+async function seedScenario(req: APIRequestContext) {
   const queue = await req.post(`${API}/queues`, { data: { name: 'Atendimento Geral E2E', prefix: 'G' } })
   expect(queue.ok()).toBeTruthy()
 
@@ -41,13 +36,14 @@ async function provisionAttendant(req: APIRequestContext) {
 }
 
 test('totem emite, atendente chama e display atualiza em tempo real', async ({ page, request, browser }) => {
-  await bootstrapBackend(request)
+  const admin = await loginAdmin(request, API)
+  await seedScenario(request)
 
   // login admin pela interface: título da aba e dashboard com indicadores reais
   await page.goto('/login')
   await expect(page).toHaveTitle('Entrar · QueueFlow')
-  await page.getByLabel(/e-?mail/i).fill(ADMIN.email)
-  await page.getByLabel('Senha', { exact: true }).fill(ADMIN.password)
+  await page.getByLabel(/e-?mail/i).fill(admin.email)
+  await page.getByLabel('Senha', { exact: true }).fill(admin.password)
   await page.getByRole('button', { name: 'Entrar' }).click()
   await expect(page).toHaveTitle('Dashboard · QueueFlow')
   await expect(page.getByText('Senhas hoje')).toBeVisible()

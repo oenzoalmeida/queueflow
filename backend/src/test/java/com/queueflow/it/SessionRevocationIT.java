@@ -10,6 +10,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.*;
 import org.springframework.messaging.simp.stomp.*;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.web.socket.WebSocketHttpHeaders;
 import org.springframework.web.socket.client.standard.StandardWebSocketClient;
@@ -38,6 +40,8 @@ class SessionRevocationIT {
 
     @LocalServerPort int port;
     @Autowired TestRestTemplate rest;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired PasswordEncoder encoder;
     final ObjectMapper mapper = new ObjectMapper();
 
     static String adminSession;
@@ -105,15 +109,9 @@ class SessionRevocationIT {
     @Test
     @Order(0)
     void setup_admin() {
-        var adminLogin = post("/api/auth/login", Map.of("email", "admin@test.io", "password", "Secret1!23456"), null);
-        if (adminLogin.getStatusCode() == HttpStatus.OK) {
-            adminSession = sessionCookie(adminLogin);
-        } else {
-            var reg = post("/api/auth/register",
-                    Map.of("name", "Admin", "email", "admin@test.io", "password", "Secret1!23456"), null);
-            assertEquals(HttpStatus.OK, reg.getStatusCode());
-            adminSession = sessionCookie(reg);
-        }
+        var adminLogin = post("/api/auth/login", AdminFixture.loginBody(jdbc, encoder), null);
+        assertEquals(HttpStatus.OK, adminLogin.getStatusCode());
+        adminSession = sessionCookie(adminLogin);
     }
 
     @Test

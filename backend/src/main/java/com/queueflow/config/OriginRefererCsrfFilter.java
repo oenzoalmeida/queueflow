@@ -28,7 +28,7 @@ import java.util.stream.Collectors;
  * sessao tragam um header Origin (ou Referer) pertencente a mesma lista de
  * origens liberadas no CORS (app.cors.allowed-origins).
  *
- * Requisicoes sem cookie (ex.: login/register, clientes de API fora do
+ * Requisicoes sem cookie (ex.: login, clientes de API fora do
  * navegador) e metodos seguros (GET/HEAD/OPTIONS) nao sao afetados.
  */
 @Component
